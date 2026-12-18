@@ -1,0 +1,44 @@
+{
+  "name": "@squadrules/paperless-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Paperless-ngx with OAuth authentication. Exposes core document management operations (search, get, upload, update, list) via streamable HTTP with Cloudflare Access OAuth/DCR for ChatGPT plugin compatibility.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SquadRules/paperless-mcp.git"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "paperless-mcp": "./dist/server.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "dev": "tsx src/server.ts",
+    "prepack": "npm run build",
+    "test": "node --test dist/**/*.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4.19.0",
+    "typescript": "~5.7"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "paperless": {
+      "type": "streamable-http",
+      "url": "https://{{ paperless_domain }}/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://{{ cf_access_team_domain }}/cdn-cgi/access/oauth/authorization",
+            "tokenUrl": "https://{{ cf_access_team_domain }}/cdn-cgi/access/oauth/token",
+            "registrationUrl": "https://{{ cf_access_team_domain }}/cdn-cgi/access/oauth/registration",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

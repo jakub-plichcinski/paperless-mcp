@@ -1,0 +1,8 @@
+node_modules/
+dist/
+plugins/*/dist/
+plugins/*/__pycache__/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
