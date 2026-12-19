@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // src/server.ts — Paperless-ngx MCP server with Streamable HTTP transport.
 // Implements MCP spec 2026-07-28 with dual-era support (modern + legacy clients).
-// Binds 127.0.0.1:3002 (configurable via PORT env). Cloudflare Tunnel + Access
-// provides external access with OAuth/DCR for ChatGPT plugin compatibility.
+// Binds 0.0.0.0:3002 (configurable via PORT env). Accessible from local network
+// and via Cloudflare Tunnel + Access for external access with OAuth/DCR.
 //
 // Architecture:
-//   ChatGPT → Cloudflare Access (OAuth/DCR) → Tunnel → this server (127.0.0.1:3002)
+//   ChatGPT → Cloudflare Access (OAuth/DCR) → Tunnel → this server (0.0.0.0:3002)
+//   Local network → this server (0.0.0.0:3002)
 //   This server → Paperless-ngx API (token auth via PAPERLESS_API_TOKEN)
 //
 // The server does NOT validate OAuth tokens — Cloudflare Access handles authentication.
@@ -21,7 +22,7 @@ import { createToolHandler } from "./tools/handlers.js";
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
-const BIND = "127.0.0.1";
+const BIND = "0.0.0.0";
 const DEFAULT_PORT = 3002;
 
 function getConfig(): { port: number; paperlessUrl: string; paperlessToken: string } {
