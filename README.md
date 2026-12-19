@@ -77,17 +77,38 @@ ChatGPT → Cloudflare Access (OAuth/DCR) → Cloudflare Tunnel → paperless-mc
 
 ## ChatGPT Plugin
 
-Build a ChatGPT Agent Plugin ZIP:
+### Build
 
 ```bash
-cp plugins/paperless/plugin.conf.example plugins/paperless/plugin.conf
-# Edit plugin.conf with your domains
 python3 plugins/paperless/scripts/build.py
 ```
 
-Upload the resulting ZIP from `plugins/paperless/dist/` to ChatGPT.
+This creates `plugins/paperless/dist/paperless-plugin-1.0.0.zip` with:
+- `.app.json` - App ID reference
+- `.codex-plugin/plugin.json` - Plugin metadata
+- `skills/paperless/SKILL.md` - Tool documentation for ChatGPT
 
-See [plugins/paperless/README.md](plugins/paperless/README.md) for details.
+### Register in ChatGPT
+
+**Verified path** (tested 2026-12-18):
+
+1. Go to [chatgpt.com](https://chatgpt.com) → Settings → Plugins → "Add custom MCP server"
+2. Register your MCP server URL (`https://paperless.squadrules.com/mcp`)
+3. ChatGPT creates an app-backed private plugin with OAuth/DCR
+4. Upload the plugin ZIP to associate the SKILL.md with your registered app
+
+**Why this works**: Native ChatGPT MCP registration creates a real Connect dialog and exposes cloud tools. Standalone ZIP uploads without prior registration do not expose tools.
+
+### Upload Plugin
+
+After registering the MCP server in ChatGPT:
+
+1. Go to [chatgpt.com/plugins](https://chatgpt.com/plugins)
+2. Upload `plugins/paperless/dist/paperless-plugin-1.0.0.zip`
+3. ChatGPT associates the SKILL.md with your registered app
+4. Tools become available in ChatGPT
+
+See [plugins/paperless/README.md](plugins/paperless/README.md) for build details.
 
 ## Configuration
 
