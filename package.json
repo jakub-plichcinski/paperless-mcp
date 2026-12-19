@@ -1,6 +1,6 @@
 {
   "name": "@squadrules/paperless-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server for Paperless-ngx. Implements MCP spec 2026-07-28 with dual-era support (modern + legacy clients). Exposes core document management operations (search, get, upload, update, list) via Streamable HTTP with Cloudflare Access OAuth/DCR for ChatGPT plugin compatibility.",
   "type": "module",
   "license": "MIT",

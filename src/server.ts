@@ -67,7 +67,7 @@ async function main(): Promise<void> {
     // Health check endpoint
     if (url.pathname === "/health" && req.method === "GET") {
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ status: "ok", server: "paperless-mcp", version: "0.2.0" }));
+      res.end(JSON.stringify({ status: "ok", server: "paperless-mcp", version: "0.3.0" }));
       return;
     }
 

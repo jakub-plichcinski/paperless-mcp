@@ -99,6 +99,82 @@ const CreateDocumentTypeSchema = z.object({
 
 const GetFilingOptionsSchema = z.object({});
 
+// ── New Tool Schemas ─────────────────────────────────────────────────────────
+
+const BulkEditDocumentsSchema = z.object({
+  documents: z.array(z.number()).describe("Array of document IDs to operate on"),
+  method: z.enum([
+    "set_tags", "add_tags", "remove_tags",
+    "set_correspondent", "set_document_type", "set_storage_path",
+    "set_custom_fields", "reprocess", "delete",
+    "modify_tags", "modify_custom_fields",
+  ]).describe("Bulk operation method"),
+  parameters: z.record(z.string(), z.unknown()).describe("Method-specific parameters (e.g. { tag: 1 } for set_correspondent, { tags: [1,2] } for set_tags)").optional(),
+});
+
+const ReprocessDocumentssSchema = z.object({
+  documents: z.array(z.number()).describe("Array of document IDs to reprocess"),
+  remoteOcr: z.boolean().describe("Use remote OCR service instead of local").optional(),
+});
+
+const ListClassificationSchema = z.object({
+  type: z.enum(["tags", "correspondents", "document_types", "storage_paths"]).describe("Classification type to list"),
+  page: z.number().describe("Page number (default 1)").optional(),
+  pageSize: z.number().describe("Results per page (default 100)").optional(),
+});
+
+const CreateClassificationSchema = z.object({
+  type: z.enum(["tags", "correspondents", "document_types", "storage_paths"]).describe("Classification type to create"),
+  name: z.string().describe("Name of the classification item"),
+  match: z.string().describe("Match string for auto-assignment").optional(),
+  matchingAlgorithm: z.number().describe("0=None, 1=Any word, 2=All words, 3=Exact, 4=Regex, 5=Fuzzy, 6=Auto").optional(),
+  colour: z.string().describe("Colour (hex, e.g. #a6cee3) — tags only").optional(),
+  isInboxTag: z.boolean().describe("Whether this is an inbox tag — tags only").optional(),
+});
+
+const UpdateClassificationSchema = z.object({
+  type: z.enum(["tags", "correspondents", "document_types", "storage_paths"]).describe("Classification type"),
+  id: z.number().describe("ID of the item to update"),
+  name: z.string().describe("New name").optional(),
+  match: z.string().describe("New match string").optional(),
+  matchingAlgorithm: z.number().describe("New matching algorithm").optional(),
+  colour: z.string().describe("New colour — tags only").optional(),
+  isInboxTag: z.boolean().describe("New inbox flag — tags only").optional(),
+});
+
+const ListCustomFieldsSchema = z.object({
+  page: z.number().describe("Page number (default 1)").optional(),
+  pageSize: z.number().describe("Results per page (default 100)").optional(),
+});
+
+const CreateCustomFieldSchema = z.object({
+  name: z.string().describe("Field name"),
+  dataType: z.enum(["string", "text", "date", "boolean", "integer", "float", "url", "json", "select"]).describe("Field data type"),
+  extraData: z.record(z.string(), z.unknown()).describe("Extra configuration (e.g. select options)").optional(),
+});
+
+const ListWorkflowsSchema = z.object({
+  page: z.number().describe("Page number (default 1)").optional(),
+  pageSize: z.number().describe("Results per page (default 100)").optional(),
+});
+
+const GetWorkflowSchema = z.object({
+  id: z.number().describe("Workflow ID"),
+});
+
+const UpdateWorkflowSchema = z.object({
+  id: z.number().describe("Workflow ID"),
+  name: z.string().describe("New workflow name").optional(),
+  enabled: z.boolean().describe("Enable or disable the workflow").optional(),
+  triggers: z.array(z.record(z.string(), z.unknown())).describe("Workflow triggers").optional(),
+  actions: z.array(z.record(z.string(), z.unknown())).describe("Workflow actions").optional(),
+});
+
+const ListTasksSchema = z.object({
+  page: z.number().describe("Page number (default 1)").optional(),
+  pageSize: z.number().describe("Results per page (default 100)").optional(),
+});
+
 // ── Registration ─────────────────────────────────────────────────────────────
 
 /** Register all Paperless-ngx tools on an McpServer. */
@@ -186,7 +262,7 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   // ── Tags ─────────────────────────────────────────────────────────────────
 
   server.registerTool("list_tags", {
-    description: "List all tags with optional pagination. Returns id, name, slug, colour, matching algorithm, inbox flag, and document count.",
+    description: "DEPRECATED: Use list_classification(type=\"tags\") instead. List all tags with optional pagination. Returns id, name, slug, colour, matching algorithm, inbox flag, and document count.",
     inputSchema: ListTagsSchema,
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
@@ -199,7 +275,7 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   });
 
   server.registerTool("create_tag", {
-    description: "Create a new tag. Name is required. Optional: match string, matching algorithm (0=None, 1=Any word, 2=All words, 3=Exact, 4=Regex, 5=Fuzzy, 6=Auto), inbox flag, colour (hex e.g. #a6cee3).",
+    description: "DEPRECATED: Use create_classification(type=\"tags\", ...) instead. Create a new tag. Name is required. Optional: match string, matching algorithm (0=None, 1=Any word, 2=All words, 3=Exact, 4=Regex, 5=Fuzzy, 6=Auto), inbox flag, colour (hex e.g. #a6cee3).",
     inputSchema: CreateTagSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
@@ -214,7 +290,7 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   // ── Correspondents ───────────────────────────────────────────────────────
 
   server.registerTool("list_correspondents", {
-    description: "List all correspondents with optional pagination. Returns id, name, slug, matching info, and document count.",
+    description: "DEPRECATED: Use list_classification(type=\"correspondents\") instead. List all correspondents with optional pagination. Returns id, name, slug, matching info, and document count.",
     inputSchema: ListCorrespondentsSchema,
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
@@ -227,7 +303,7 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   });
 
   server.registerTool("create_correspondent", {
-    description: "Create a new correspondent (sender/source of documents). Name is required. Optional: match string and matching algorithm for auto-assignment.",
+    description: "DEPRECATED: Use create_classification(type=\"correspondents\", ...) instead. Create a new correspondent (sender/source of documents). Name is required. Optional: match string and matching algorithm for auto-assignment.",
     inputSchema: CreateCorrespondentSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
@@ -242,7 +318,7 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   // ── Document Types ───────────────────────────────────────────────────────
 
   server.registerTool("list_document_types", {
-    description: "List all document types with optional pagination. Returns id, name, slug, matching info, and document count.",
+    description: "DEPRECATED: Use list_classification(type=\"document_types\") instead. List all document types with optional pagination. Returns id, name, slug, matching info, and document count.",
     inputSchema: ListDocumentTypesSchema,
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
@@ -255,7 +331,7 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   });
 
   server.registerTool("create_document_type", {
-    description: "Create a new document type. Name is required. Optional: match string and matching algorithm for auto-assignment.",
+    description: "DEPRECATED: Use create_classification(type=\"document_types\", ...) instead. Create a new document type. Name is required. Optional: match string and matching algorithm for auto-assignment.",
     inputSchema: CreateDocumentTypeSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
@@ -281,6 +357,159 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
       return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
     }
   });
+
+  // ── Bulk Operations ──────────────────────────────────────────────────────
+
+  server.registerTool("bulk_edit_documents", {
+    description: "Perform bulk operations on multiple documents. Methods: set_tags, add_tags, remove_tags, set_correspondent, set_document_type, set_storage_path, set_custom_fields, reprocess, delete, modify_tags, modify_custom_fields. Parameters vary by method (e.g. { tag: 1 } for set_correspondent, { tags: [1,2] } for set_tags).",
+    inputSchema: BulkEditDocumentsSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("bulk_edit_documents", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  server.registerTool("reprocess_documents", {
+    description: "Reprocess documents to re-run OCR and text extraction. Optionally use remote OCR service. Returns task IDs for tracking progress.",
+    inputSchema: ReprocessDocumentssSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("reprocess_documents", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  // ── Classification Management ────────────────────────────────────────────
+
+  server.registerTool("list_classification", {
+    description: "List classification items: tags, correspondents, document_types, or storage_paths. Unified interface for all classification types.",
+    inputSchema: ListClassificationSchema,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("list_classification", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  server.registerTool("create_classification", {
+    description: "Create a new classification item (tag, correspondent, document_type, or storage_path). Name is required. Optional: match string, matching algorithm, colour (tags only), inbox flag (tags only).",
+    inputSchema: CreateClassificationSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("create_classification", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  server.registerTool("update_classification", {
+    description: "Update an existing classification item. Only provided fields are changed. Supports tags, correspondents, document_types, and storage_paths.",
+    inputSchema: UpdateClassificationSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("update_classification", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  // ── Custom Fields ────────────────────────────────────────────────────────
+
+  server.registerTool("list_custom_fields", {
+    description: "List all custom field definitions with optional pagination. Returns field schemas including name, data_type, and extra_data.",
+    inputSchema: ListCustomFieldsSchema,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("list_custom_fields", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  server.registerTool("create_custom_field", {
+    description: "Create a new custom field definition. Name and data_type are required. Supported types: string, text, date, boolean, integer, float, url, json, select. Optional extra_data for configuration (e.g. select options).",
+    inputSchema: CreateCustomFieldSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("create_custom_field", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  // ── Workflows ────────────────────────────────────────────────────────────
+
+  server.registerTool("list_workflows", {
+    description: "List all workflows with optional pagination. Returns workflow definitions including triggers, actions, and enabled status.",
+    inputSchema: ListWorkflowsSchema,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("list_workflows", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  server.registerTool("get_workflow", {
+    description: "Get detailed information about a specific workflow including triggers, actions, and configuration.",
+    inputSchema: GetWorkflowSchema,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("get_workflow", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  server.registerTool("update_workflow", {
+    description: "Update a workflow. Can enable/disable, modify name, triggers, or actions. Only provided fields are changed.",
+    inputSchema: UpdateWorkflowSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("update_workflow", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  // ── Tasks ────────────────────────────────────────────────────────────────
+
+  server.registerTool("list_tasks", {
+    description: "List async tasks with optional pagination. Use to monitor bulk operations, document uploads, and reprocessing jobs. Returns task status, progress, and results.",
+    inputSchema: ListTasksSchema,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("list_tasks", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
 }
 
 // ── Tool Metadata (for testing) ──────────────────────────────────────────────
@@ -299,13 +528,24 @@ export const TOOL_META: ToolMeta[] = [
   { name: "get_document_content", description: "Get the extracted text content of a document.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: ["id"] },
   { name: "upload_document", description: "Upload a new document to Paperless.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }, requiredFields: ["file", "filename"] },
   { name: "update_document", description: "Update document metadata.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["id"] },
-  { name: "list_tags", description: "List all tags with optional pagination.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
-  { name: "create_tag", description: "Create a new tag.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name"] },
-  { name: "list_correspondents", description: "List all correspondents.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
-  { name: "create_correspondent", description: "Create a new correspondent.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name"] },
-  { name: "list_document_types", description: "List all document types.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
-  { name: "create_document_type", description: "Create a new document type.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name"] },
+  { name: "list_tags", description: "DEPRECATED: Use list_classification(type=\"tags\") instead. List all tags with optional pagination.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
+  { name: "create_tag", description: "DEPRECATED: Use create_classification(type=\"tags\", ...) instead. Create a new tag.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name"] },
+  { name: "list_correspondents", description: "DEPRECATED: Use list_classification(type=\"correspondents\") instead. List all correspondents.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
+  { name: "create_correspondent", description: "DEPRECATED: Use create_classification(type=\"correspondents\", ...) instead. Create a new correspondent.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name"] },
+  { name: "list_document_types", description: "DEPRECATED: Use list_classification(type=\"document_types\") instead. List all document types.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
+  { name: "create_document_type", description: "DEPRECATED: Use create_classification(type=\"document_types\", ...) instead. Create a new document type.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name"] },
   { name: "get_filing_options", description: "Get all available filing metadata.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
+  { name: "bulk_edit_documents", description: "Perform bulk operations on multiple documents.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["documents", "method"] },
+  { name: "reprocess_documents", description: "Reprocess documents to re-run OCR and text extraction.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["documents"] },
+  { name: "list_classification", description: "List classification items: tags, correspondents, document_types, or storage_paths.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: ["type"] },
+  { name: "create_classification", description: "Create a new classification item.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["type", "name"] },
+  { name: "update_classification", description: "Update an existing classification item.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["type", "id"] },
+  { name: "list_custom_fields", description: "List all custom field definitions.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
+  { name: "create_custom_field", description: "Create a new custom field definition.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name", "dataType"] },
+  { name: "list_workflows", description: "List all workflows.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
+  { name: "get_workflow", description: "Get detailed information about a specific workflow.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: ["id"] },
+  { name: "update_workflow", description: "Update a workflow.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["id"] },
+  { name: "list_tasks", description: "List async tasks.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
 ];
 
 export function listToolMeta(): ToolMeta[] {
