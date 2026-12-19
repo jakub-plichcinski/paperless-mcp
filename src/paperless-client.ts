@@ -324,6 +324,117 @@ export class PaperlessClient {
     return this.request<DocumentType>("POST", "/document_types/", { body });
   }
 
+  // ── Bulk Operations ──────────────────────────────────────────────────────────
+
+  async bulkEditDocuments(
+    documents: number[],
+    method: string,
+    parameters: Record<string, unknown> = {}
+  ): Promise<{ result: string }> {
+    return this.request<{ result: string }>("POST", "/documents/bulk_edit/", {
+      body: { documents, method, parameters },
+    });
+  }
+
+  async reprocessDocuments(documents: number[], remoteOcr?: boolean): Promise<{ result: string }> {
+    return this.request<{ result: string }>("POST", "/documents/reprocess/", {
+      body: { documents, ...(remoteOcr !== undefined ? { use_original: remoteOcr } : {}) },
+    });
+  }
+
+  // ── Classification (unified for tags, correspondents, document_types, storage_paths) ──
+
+  async listClassification(
+    type: "tags" | "correspondents" | "document_types" | "storage_paths",
+    params?: { page?: number; pageSize?: number }
+  ): Promise<PaginatedResponse<Record<string, unknown>>> {
+    const pathMap: Record<string, string> = {
+      tags: "/tags/",
+      correspondents: "/correspondents/",
+      document_types: "/document_types/",
+      storage_paths: "/storage_paths/",
+    };
+    const query: Record<string, string> = {};
+    if (params?.page) query.page = String(params.page);
+    if (params?.pageSize) query.page_size = String(params.pageSize);
+    return this.request<PaginatedResponse<Record<string, unknown>>>("GET", pathMap[type], { query });
+  }
+
+  async createClassification(
+    type: string,
+    data: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
+    const pathMap: Record<string, string> = {
+      tags: "/tags/",
+      correspondents: "/correspondents/",
+      document_types: "/document_types/",
+      storage_paths: "/storage_paths/",
+    };
+    return this.request<Record<string, unknown>>("POST", pathMap[type], { body: data });
+  }
+
+  async updateClassification(
+    type: string,
+    id: number,
+    data: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
+    const pathMap: Record<string, string> = {
+      tags: "/tags/",
+      correspondents: "/correspondents/",
+      document_types: "/document_types/",
+      storage_paths: "/storage_paths/",
+    };
+    return this.request<Record<string, unknown>>("PATCH", `${pathMap[type]}${id}/`, { body: data });
+  }
+
+  // ── Custom Fields ──────────────────────────────────────────────────────────────
+
+  async listCustomFields(params?: {
+    page?: number;
+    pageSize?: number;
+  }): Promise<PaginatedResponse<Record<string, unknown>>> {
+    const query: Record<string, string> = {};
+    if (params?.page) query.page = String(params.page);
+    if (params?.pageSize) query.page_size = String(params.pageSize);
+    return this.request<PaginatedResponse<Record<string, unknown>>>("GET", "/custom_fields/", { query });
+  }
+
+  async createCustomField(data: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("POST", "/custom_fields/", { body: data });
+  }
+
+  // ── Workflows ──────────────────────────────────────────────────────────────────
+
+  async listWorkflows(params?: {
+    page?: number;
+    pageSize?: number;
+  }): Promise<PaginatedResponse<Record<string, unknown>>> {
+    const query: Record<string, string> = {};
+    if (params?.page) query.page = String(params.page);
+    if (params?.pageSize) query.page_size = String(params.pageSize);
+    return this.request<PaginatedResponse<Record<string, unknown>>>("GET", "/workflows/", { query });
+  }
+
+  async getWorkflow(id: number): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("GET", `/workflows/${id}/`);
+  }
+
+  async updateWorkflow(id: number, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("PATCH", `/workflows/${id}/`, { body: data });
+  }
+
+  // ── Tasks ──────────────────────────────────────────────────────────────────────
+
+  async listTasks(params?: {
+    page?: number;
+    pageSize?: number;
+  }): Promise<PaginatedResponse<Record<string, unknown>>> {
+    const query: Record<string, string> = {};
+    if (params?.page) query.page = String(params.page);
+    if (params?.pageSize) query.page_size = String(params.pageSize);
+    return this.request<PaginatedResponse<Record<string, unknown>>>("GET", "/tasks/", { query });
+  }
+
   // ── Filing Options ─────────────────────────────────────────────────────────
 
   async getFilingOptions(): Promise<FilingOptions> {

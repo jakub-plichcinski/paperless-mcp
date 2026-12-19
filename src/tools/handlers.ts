@@ -177,6 +177,119 @@ export function createToolHandler(client: PaperlessClient) {
           return JSON.stringify(result, null, 2);
         }
 
+        // ── Bulk Operations ────────────────────────────────────────────────
+
+        case "bulk_edit_documents": {
+          if (!Array.isArray(args.documents)) return "error: bulk_edit_documents requires an array of document IDs";
+          if (typeof args.method !== "string") return "error: bulk_edit_documents requires a string method";
+          const parameters = typeof args.parameters === "object" && args.parameters !== null
+            ? (args.parameters as Record<string, unknown>)
+            : {};
+          const result = await client.bulkEditDocuments(args.documents as number[], args.method, parameters);
+          return JSON.stringify({ message: `Bulk operation "${args.method}" initiated on ${args.documents.length} document(s)`, result }, null, 2);
+        }
+
+        case "reprocess_documents": {
+          if (!Array.isArray(args.documents)) return "error: reprocess_documents requires an array of document IDs";
+          const remoteOcr = typeof args.remoteOcr === "boolean" ? args.remoteOcr : undefined;
+          const result = await client.reprocessDocuments(args.documents as number[], remoteOcr);
+          return JSON.stringify({ message: `Reprocessing initiated on ${args.documents.length} document(s)`, result }, null, 2);
+        }
+
+        // ── Classification Management ──────────────────────────────────────
+
+        case "list_classification": {
+          if (typeof args.type !== "string") return "error: list_classification requires a type parameter";
+          const validTypes = ["tags", "correspondents", "document_types", "storage_paths"];
+          if (!validTypes.includes(args.type)) return `error: list_classification type must be one of: ${validTypes.join(", ")}`;
+          const result = await client.listClassification(args.type as "tags" | "correspondents" | "document_types" | "storage_paths", {
+            page: typeof args.page === "number" ? args.page : undefined,
+            pageSize: typeof args.pageSize === "number" ? args.pageSize : undefined,
+          });
+          return JSON.stringify(result, null, 2);
+        }
+
+        case "create_classification": {
+          if (typeof args.type !== "string") return "error: create_classification requires a type parameter";
+          if (typeof args.name !== "string") return "error: create_classification requires a string name";
+          const data: Record<string, unknown> = { name: args.name };
+          if (typeof args.match === "string") data.match = args.match;
+          if (typeof args.matchingAlgorithm === "number") data.matching_algorithm = args.matchingAlgorithm;
+          if (typeof args.colour === "string") data.colour = args.colour;
+          if (typeof args.isInboxTag === "boolean") data.is_inbox_tag = args.isInboxTag;
+          const result = await client.createClassification(args.type, data);
+          return JSON.stringify({ message: `Classification item "${args.name}" created`, item: result }, null, 2);
+        }
+
+        case "update_classification": {
+          if (typeof args.type !== "string") return "error: update_classification requires a type parameter";
+          if (typeof args.id !== "number") return "error: update_classification requires a numeric id";
+          const data: Record<string, unknown> = {};
+          if (typeof args.name === "string") data.name = args.name;
+          if (typeof args.match === "string") data.match = args.match;
+          if (typeof args.matchingAlgorithm === "number") data.matching_algorithm = args.matchingAlgorithm;
+          if (typeof args.colour === "string") data.colour = args.colour;
+          if (typeof args.isInboxTag === "boolean") data.is_inbox_tag = args.isInboxTag;
+          const result = await client.updateClassification(args.type, args.id, data);
+          return JSON.stringify({ message: `Classification item updated (id: ${args.id})`, item: result }, null, 2);
+        }
+
+        // ── Custom Fields ──────────────────────────────────────────────────
+
+        case "list_custom_fields": {
+          const result = await client.listCustomFields({
+            page: typeof args.page === "number" ? args.page : undefined,
+            pageSize: typeof args.pageSize === "number" ? args.pageSize : undefined,
+          });
+          return JSON.stringify(result, null, 2);
+        }
+
+        case "create_custom_field": {
+          if (typeof args.name !== "string") return "error: create_custom_field requires a string name";
+          if (typeof args.dataType !== "string") return "error: create_custom_field requires a string dataType";
+          const data: Record<string, unknown> = { name: args.name, data_type: args.dataType };
+          if (typeof args.extraData === "object" && args.extraData !== null) data.extra_data = args.extraData;
+          const result = await client.createCustomField(data);
+          return JSON.stringify({ message: `Custom field "${args.name}" created`, field: result }, null, 2);
+        }
+
+        // ── Workflows ──────────────────────────────────────────────────────
+
+        case "list_workflows": {
+          const result = await client.listWorkflows({
+            page: typeof args.page === "number" ? args.page : undefined,
+            pageSize: typeof args.pageSize === "number" ? args.pageSize : undefined,
+          });
+          return JSON.stringify(result, null, 2);
+        }
+
+        case "get_workflow": {
+          if (typeof args.id !== "number") return "error: get_workflow requires a numeric id";
+          const result = await client.getWorkflow(args.id);
+          return JSON.stringify(result, null, 2);
+        }
+
+        case "update_workflow": {
+          if (typeof args.id !== "number") return "error: update_workflow requires a numeric id";
+          const data: Record<string, unknown> = {};
+          if (typeof args.name === "string") data.name = args.name;
+          if (typeof args.enabled === "boolean") data.enabled = args.enabled;
+          if (Array.isArray(args.triggers)) data.triggers = args.triggers;
+          if (Array.isArray(args.actions)) data.actions = args.actions;
+          const result = await client.updateWorkflow(args.id, data);
+          return JSON.stringify({ message: `Workflow updated (id: ${args.id})`, workflow: result }, null, 2);
+        }
+
+        // ── Tasks ──────────────────────────────────────────────────────────
+
+        case "list_tasks": {
+          const result = await client.listTasks({
+            page: typeof args.page === "number" ? args.page : undefined,
+            pageSize: typeof args.pageSize === "number" ? args.pageSize : undefined,
+          });
+          return JSON.stringify(result, null, 2);
+        }
+
         default:
           return `error: unknown tool "${name}"`;
       }

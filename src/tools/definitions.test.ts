@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { TOOL_META, listToolMeta } from "./definitions.js";
 
 describe("Tool definitions", () => {
-  it("exports 13 tools", () => {
-    assert.equal(TOOL_META.length, 13);
-    assert.equal(listToolMeta().length, 13);
+  it("exports 24 tools", () => {
+    assert.equal(TOOL_META.length, 24);
+    assert.equal(listToolMeta().length, 24);
   });
 
   it("all tools have name, description, and annotations", () => {
@@ -39,7 +39,7 @@ describe("Tool definitions", () => {
 
   it("uses verb-first naming convention", () => {
     const prefixes = new Set(TOOL_META.map((t) => t.name.split("_")[0]));
-    const expected = new Set(["search", "list", "get", "upload", "update", "create"]);
+    const expected = new Set(["search", "list", "get", "upload", "update", "create", "bulk", "reprocess"]);
     for (const p of prefixes) {
       assert.ok(expected.has(p), `unexpected word name prefix: ${p}`);
     }
@@ -61,6 +61,26 @@ describe("Tool definitions", () => {
     const createTag = TOOL_META.find((t) => t.name === "create_tag");
     assert.ok(createTag);
     assert.deepEqual(createTag.requiredFields, ["name"]);
+
+    const bulkEdit = TOOL_META.find((t) => t.name === "bulk_edit_documents");
+    assert.ok(bulkEdit);
+    assert.deepEqual(bulkEdit.requiredFields, ["documents", "method"]);
+
+    const listClassification = TOOL_META.find((t) => t.name === "list_classification");
+    assert.ok(listClassification);
+    assert.deepEqual(listClassification.requiredFields, ["type"]);
+
+    const createClassification = TOOL_META.find((t) => t.name === "create_classification");
+    assert.ok(createClassification);
+    assert.deepEqual(createClassification.requiredFields, ["type", "name"]);
+
+    const getWorkflow = TOOL_META.find((t) => t.name === "get_workflow");
+    assert.ok(getWorkflow);
+    assert.deepEqual(getWorkflow.requiredFields, ["id"]);
+
+    const createCustomField = TOOL_META.find((t) => t.name === "create_custom_field");
+    assert.ok(createCustomField);
+    assert.deepEqual(createCustomField.requiredFields, ["name", "dataType"]);
   });
 
   it("read-only tools have readOnlyHint=true", () => {
