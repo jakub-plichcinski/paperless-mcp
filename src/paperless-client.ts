@@ -238,6 +238,7 @@ export class PaperlessClient {
     storagePath?: number | null;
     created?: string;
     archiveSerialNumber?: number | null;
+    content?: string;
   }): Promise<Document> {
     // Build PATCH body — Paperless accepts partial updates
     const body: Record<string, unknown> = {};
@@ -250,8 +251,32 @@ export class PaperlessClient {
     if (data.storagePath !== undefined) body.storage_path = data.storagePath;
     if (data.created !== undefined) body.created = data.created;
     if (data.archiveSerialNumber !== undefined) body.archive_serial_number = data.archiveSerialNumber;
+    if (data.content !== undefined) body.content = data.content;
 
     return this.request<Document>("PATCH", `/documents/${id}/`, { body });
+  }
+
+  async getDocumentFile(id: number, options?: {
+    original?: boolean;
+    thumbnail?: boolean;
+  }): Promise<{ data: string; mimeType: string; filename: string }> {
+    const query: Record<string, string> = {};
+    if (options?.original) query.original = "true";
+
+    const path = options?.thumbnail ? `/documents/${id}/thumb/` : `/documents/${id}/download/`;
+    const resp = await this.request<Response>("GET", path, { query, rawResponse: true });
+
+    const buffer = Buffer.from(await resp.arrayBuffer());
+    const mimeType = resp.headers.get("content-type") || "application/octet-stream";
+    const disposition = resp.headers.get("content-disposition") || "";
+    const filenameMatch = disposition.match(/filename="?([^";\s]+)"?/);
+    const filename = filenameMatch?.[1] || `document-${id}${options?.thumbnail ? ".webp" : ".pdf"}`;
+
+    return {
+      data: buffer.toString("base64"),
+      mimeType,
+      filename,
+    };
   }
 
   // ── Tags ───────────────────────────────────────────────────────────────────

@@ -60,6 +60,13 @@ const UpdateDocumentSchema = z.object({
   storagePath: z.number().nullable().describe("New storage path ID (null to clear)").optional(),
   created: z.string().describe("New creation date (ISO 8601)").optional(),
   archiveSerialNumber: z.number().nullable().describe("New archive serial number (null to clear)").optional(),
+  content: z.string().describe("Replace extracted OCR text content. Does not re-run OCR or update search index — use reprocess_documents for that.").optional(),
+});
+
+const GetDocumentFileSchema = z.object({
+  id: z.number().describe("Document ID"),
+  original: z.boolean().describe("Return original uploaded file instead of archive PDF").optional(),
+  thumbnail: z.boolean().describe("Return thumbnail image (WebP) instead of PDF").optional(),
 });
 
 const ListTagsSchema = z.object({
@@ -248,12 +255,25 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   });
 
   server.registerTool("update_document", {
-    description: "Update document metadata. All fields optional — only provided fields are changed. Use addTags/removeTags to adjust tags incrementally, or tags to replace the full list.",
+    description: "Update document metadata. All fields optional — only provided fields are changed. Use addTags/removeTags to adjust tags incrementally, or tags to replace the full list. Use content to replace extracted OCR text.",
     inputSchema: UpdateDocumentSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
     try {
       const text = await call("update_document", args as Record<string, unknown>);
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
+    }
+  });
+
+  server.registerTool("get_document_file", {
+    description: "Download the file for a document. Returns base64-encoded content with mime type and filename. By default returns the archived PDF. Set original=true for the original uploaded file, or thumbnail=true for a WebP thumbnail image.",
+    inputSchema: GetDocumentFileSchema,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    try {
+      const text = await call("get_document_file", args as Record<string, unknown>);
       return { content: [{ type: "text", text }] };
     } catch (e) {
       return { content: [{ type: "text", text: `error: ${errMsg(e)}` }], isError: true };
@@ -529,6 +549,7 @@ export const TOOL_META: ToolMeta[] = [
   { name: "get_document_content", description: "Get the extracted text content of a document.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: ["id"] },
   { name: "upload_document", description: "Upload a new document to Paperless.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }, requiredFields: ["file", "filename"] },
   { name: "update_document", description: "Update document metadata.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["id"] },
+  { name: "get_document_file", description: "Download document file (PDF, original, or thumbnail) as base64.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: ["id"] },
   { name: "list_tags", description: "DEPRECATED: Use list_classification(type=\"tags\") instead. List all tags with optional pagination.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },
   { name: "create_tag", description: "DEPRECATED: Use create_classification(type=\"tags\", ...) instead. Create a new tag.", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, requiredFields: ["name"] },
   { name: "list_correspondents", description: "DEPRECATED: Use list_classification(type=\"correspondents\") instead. List all correspondents.", annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, requiredFields: [] },

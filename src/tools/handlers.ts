@@ -104,8 +104,18 @@ export function createToolHandler(client: PaperlessClient) {
             storagePath: typeof args.storagePath === "number" ? args.storagePath : (args.storagePath === null ? null : undefined),
             created: typeof args.created === "string" ? args.created : undefined,
             archiveSerialNumber: typeof args.archiveSerialNumber === "number" ? args.archiveSerialNumber : (args.archiveSerialNumber === null ? null : undefined),
+            content: typeof args.content === "string" ? args.content : undefined,
           });
           return JSON.stringify({ message: "Document updated", document: result }, null, 2);
+        }
+
+        case "get_document_file": {
+          if (typeof args.id !== "number") return "error: get_document_file requires a numeric id";
+          const result = await client.getDocumentFile(args.id, {
+            original: typeof args.original === "boolean" ? args.original : undefined,
+            thumbnail: typeof args.thumbnail === "boolean" ? args.thumbnail : undefined,
+          });
+          return JSON.stringify(result, null, 2);
         }
 
         // ── Tags ───────────────────────────────────────────────────────────

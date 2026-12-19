@@ -106,8 +106,8 @@ async function testToolsList(baseUrl) {
   }
   
   const toolCount = json.result.tools.length;
-  if (toolCount !== 24) {
-    fail(`tools/list returned ${toolCount} tools, expected 24`);
+  if (toolCount !== 25) {
+    fail(`tools/list returned ${toolCount} tools, expected 25`);
   }
 
   const toolNames = json.result.tools.map(t => t.name).sort();
@@ -117,7 +117,7 @@ async function testToolsList(baseUrl) {
     'list_workflows', 'get_workflow', 'update_workflow', 'list_tasks',
     'reprocess_documents', 'search_documents', 'list_documents',
     'get_document', 'upload_document', 'update_document',
-    'get_filing_options', 'get_document_content',
+    'get_filing_options', 'get_document_content', 'get_document_file',
   ];
   for (const name of required) {
     if (!toolNames.includes(name)) {

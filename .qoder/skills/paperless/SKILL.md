@@ -4,7 +4,7 @@ description: Manage documents in a self-hosted Paperless-ngx instance via MCP. S
 license: MIT
 metadata:
   author: jakub-plichcinski
-  version: "0.3.0"
+  version: "0.3.1"
   repo: https://github.com/jakub-plichcinski/paperless-mcp
 ---
 
@@ -29,7 +29,8 @@ Manage documents in your self-hosted Paperless-ngx instance. Search, upload, upd
 - **get_document** — Full metadata for one document (id, title, correspondent, type, tags, dates, custom fields).
 - **get_document_content** — Extracted text content with optional character pagination.
 - **upload_document** — Upload a new document (base64 file + filename). Returns task_id for tracking.
-- **update_document** — Update metadata. Use addTags/removeTags for incremental tag changes, or tags to replace.
+- **update_document** — Update metadata. Use addTags/removeTags for incremental tag changes, or tags to replace. Use content to replace extracted OCR text.
+- **get_document_file** — Download the document file as base64. Returns archived PDF by default; set original=true for the original upload, or thumbnail=true for a WebP image.
 - **bulk_edit_documents** — Bulk operations on multiple documents. Methods: set_tags, add_tags, remove_tags, set_correspondent, set_document_type, set_storage_path, set_custom_fields, reprocess, delete, modify_tags, modify_custom_fields.
 - **reprocess_documents** — Re-run OCR and text extraction on documents. Optional remote OCR.
 
