@@ -56,7 +56,7 @@ def load_config() -> dict:
             cfg[cfg_key] = val
 
     # 3. defaults
-    cfg.setdefault("plugin_version", "0.1.0")
+    cfg.setdefault("plugin_version", "0.2.0")
 
     # 4. validate required
     missing = [k for k in ("paperless_domain", "cf_access_team_domain") if k not in cfg]

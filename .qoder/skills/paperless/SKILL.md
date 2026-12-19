@@ -4,7 +4,7 @@ description: Manage documents in a self-hosted Paperless-ngx instance via MCP. S
 license: MIT
 metadata:
   author: jakub-plichcinski
-  version: "0.1.0"
+  version: "0.2.0"
   repo: https://github.com/jakub-plichcinski/paperless-mcp
 ---
 
