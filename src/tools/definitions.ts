@@ -108,8 +108,9 @@ const BulkEditDocumentsSchema = z.object({
     "set_correspondent", "set_document_type", "set_storage_path",
     "set_custom_fields", "reprocess", "delete",
     "modify_tags", "modify_custom_fields",
+    "run_workflow",
   ]).describe("Bulk operation method"),
-  parameters: z.record(z.string(), z.unknown()).describe("Method-specific parameters (e.g. { tag: 1 } for set_correspondent, { tags: [1,2] } for set_tags)").optional(),
+  parameters: z.record(z.string(), z.unknown()).describe("Method-specific parameters (e.g. { tag: 1 } for set_correspondent, { tags: [1,2] } for set_tags, { workflow: 1 } for run_workflow)").optional(),
 });
 
 const ReprocessDocumentssSchema = z.object({
@@ -361,7 +362,7 @@ export function registerAllTools(server: McpServer, call: McpToolCall): void {
   // ── Bulk Operations ──────────────────────────────────────────────────────
 
   server.registerTool("bulk_edit_documents", {
-    description: "Perform bulk operations on multiple documents. Methods: set_tags, add_tags, remove_tags, set_correspondent, set_document_type, set_storage_path, set_custom_fields, reprocess, delete, modify_tags, modify_custom_fields. Parameters vary by method (e.g. { tag: 1 } for set_correspondent, { tags: [1,2] } for set_tags).",
+    description: "Perform bulk operations on multiple documents. Methods: set_tags, add_tags, remove_tags, set_correspondent, set_document_type, set_storage_path, set_custom_fields, reprocess, delete, modify_tags, modify_custom_fields, run_workflow. Parameters vary by method (e.g. { tag: 1 } for set_correspondent, { tags: [1,2] } for set_tags, { workflow: 1 } for run_workflow).",
     inputSchema: BulkEditDocumentsSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async (args) => {
