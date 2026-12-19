@@ -30,27 +30,53 @@ Manage documents in your self-hosted Paperless-ngx instance. Search, upload, upd
 - **get_document_content** — Extracted text content with optional character pagination.
 - **upload_document** — Upload a new document (base64 file + filename). Returns task_id for tracking.
 - **update_document** — Update metadata. Use addTags/removeTags for incremental tag changes, or tags to replace.
+- **bulk_edit_documents** — Bulk operations on multiple documents. Methods: set_tags, add_tags, remove_tags, set_correspondent, set_document_type, set_storage_path, set_custom_fields, reprocess, delete, modify_tags, modify_custom_fields.
+- **reprocess_documents** — Re-run OCR and text extraction on documents. Optional remote OCR.
 
-### Organization
+### Classification Management
 
-- **list_tags** — All tags with name, colour, inbox flag, document count.
-- **create_tag** — New tag with optional auto-match rules.
-- **list_correspondents** — All correspondents (senders/sources).
-- **create_correspondent** — New correspondent.
-- **list_document_types** — All document types.
-- **create_document_type** — New document type.
+- **list_classification** — List tags, correspondents, document_types, or storage_paths. Unified interface replacing list_tags, list_correspondents, list_document_types.
+- **create_classification** — Create a tag, correspondent, document_type, or storage_path.
+- **update_classification** — Update an existing classification item (name, match, algorithm, colour, inbox flag).
 
-### Filing
+### Custom Fields
 
-- **get_filing_options** — All tags, correspondents, document types, storage paths, custom fields in one call. Use before filing.
+- **list_custom_fields** — List all custom field definitions (name, data_type, extra_data).
+- **create_custom_field** — Define a new custom field. Types: string, text, date, boolean, integer, float, url, json, select.
 
-## Workflow
+### Workflows
 
-1. Call `get_filing_options` to see available metadata values
-2. Call `search_documents` or `list_documents` to find existing documents
+- **list_workflows** — List all workflows with triggers, actions, and enabled status.
+- **get_workflow** — Detailed view of a specific workflow.
+- **update_workflow** — Enable/disable workflows, modify name, triggers, or actions.
+
+### System
+
+- **list_tasks** — Monitor async operations (uploads, bulk edits, reprocessing). Returns status, progress, results.
+- **get_filing_options** — All tags, correspondents, document types, storage paths, custom fields in one call.
+
+### Deprecated Aliases
+
+These tools still work but are deprecated. Use the consolidated replacements:
+
+| Deprecated | Use instead |
+|---|---|
+| list_tags | list_classification(type="tags") |
+| create_tag | create_classification(type="tags", ...) |
+| list_correspondents | list_classification(type="correspondents") |
+| create_correspondent | create_classification(type="correspondents", ...) |
+| list_document_types | list_classification(type="document_types") |
+| create_document_type | create_classification(type="document_types", ...) |
+
+## Document Controller Workflow
+
+1. Call `get_filing_options` or `list_classification` to see available metadata
+2. Call `search_documents` or `list_documents` to find documents
 3. Call `upload_document` to add new documents
-4. Call `update_document` to assign tags, correspondent, document type
+4. Call `bulk_edit_documents` to assign metadata to multiple documents
+5. Call `list_workflows` to check automation rules
+6. Call `list_tasks` to monitor async operations
 
 ## No Delete Operations
 
-This server intentionally provides no delete operations. Documents and metadata cannot be removed through this interface.
+This server intentionally provides no delete operations (except via bulk_edit_documents with method="delete" for administrative use). Documents and metadata cannot be removed through the standard interface.

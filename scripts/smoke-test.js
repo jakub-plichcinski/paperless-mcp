@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
  * Smoke test for paperless-mcp server.
- * 
+ *
  * Tests the critical path:
  * 1. Health endpoint responds
- * 2. MCP protocol works (tools/list)
- * 3. One actual tool call succeeds (list_documents)
- * 
+ * 2. MCP protocol works (tools/list) — verifies 24 tools registered
+ * 3. list_documents succeeds (core read path)
+ * 4. list_classification succeeds (consolidated classification tool)
+ *
  * Usage:
  *   node scripts/smoke-test.js [url]
- * 
+ *
  * Defaults to http://localhost:3002 if no URL provided.
  * Exit code 0 = pass, non-zero = fail.
- * 
+ *
  * Designed to be called from Ansible verify.yml or CI.
  */
 
@@ -105,11 +106,26 @@ async function testToolsList(baseUrl) {
   }
   
   const toolCount = json.result.tools.length;
-  if (toolCount === 0) {
-    fail('tools/list returned 0 tools');
+  if (toolCount !== 24) {
+    fail(`tools/list returned ${toolCount} tools, expected 24`);
   }
-  
-  log(`✓ tools/list passed: ${toolCount} tools available`);
+
+  const toolNames = json.result.tools.map(t => t.name).sort();
+  const required = [
+    'bulk_edit_documents', 'list_classification', 'create_classification',
+    'update_classification', 'list_custom_fields', 'create_custom_field',
+    'list_workflows', 'get_workflow', 'update_workflow', 'list_tasks',
+    'reprocess_documents', 'search_documents', 'list_documents',
+    'get_document', 'upload_document', 'update_document',
+    'get_filing_options', 'get_document_content',
+  ];
+  for (const name of required) {
+    if (!toolNames.includes(name)) {
+      fail(`tools/list missing required tool: ${name}`);
+    }
+  }
+
+  log(`✓ tools/list passed: ${toolCount} tools available (all required tools present)`);
   return json.result.tools;
 }
 
@@ -166,6 +182,57 @@ async function testListDocuments(baseUrl) {
   return toolResult;
 }
 
+async function testListClassification(baseUrl) {
+  log('Testing list_classification tool call...');
+  const res = await httpRequest(`${baseUrl}/mcp`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json, text/event-stream',
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: {
+        name: 'list_classification',
+        arguments: { type: 'tags', pageSize: 1 },
+      },
+    }),
+  });
+
+  if (res.status !== 200) {
+    fail(`list_classification returned HTTP ${res.status}`);
+  }
+
+  const lines = res.data.split('\n');
+  const dataLine = lines.find(l => l.startsWith('data: '));
+  if (!dataLine) {
+    fail('list_classification response did not contain SSE data line');
+  }
+
+  const json = JSON.parse(dataLine.substring(6));
+  if (json.error) {
+    fail(`list_classification returned error: ${json.error.message}`);
+  }
+  if (!json.result || !json.result.content) {
+    fail('list_classification response missing result.content');
+  }
+
+  const content = json.result.content[0];
+  if (content.type !== 'text') {
+    fail(`list_classification returned content type "${content.type}", expected "text"`);
+  }
+
+  const toolResult = JSON.parse(content.text);
+  if (toolResult.isError) {
+    fail(`list_classification tool returned error: ${toolResult.text || 'unknown'}`);
+  }
+
+  log(`✓ list_classification passed: retrieved tags successfully`);
+  return toolResult;
+}
+
 async function main() {
   const baseUrl = process.argv[2] || DEFAULT_URL;
   log(`Starting smoke test against ${baseUrl}`);
@@ -174,6 +241,7 @@ async function main() {
     await testHealth(baseUrl);
     await testToolsList(baseUrl);
     await testListDocuments(baseUrl);
+    await testListClassification(baseUrl);
     
     log('');
     log('✓ All smoke tests passed');
